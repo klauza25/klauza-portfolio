@@ -1,0 +1,20 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Le plugin Next.js gère les routes App Router, les API routes,
+# le rendu dynamique et les pages 404. Aucun _redirects "SPA fallback"
+# n'est ajouté volontairement : `/* /index.html 200` casserait les routes
+# /projets/[slug], /api/* et les vraies réponses 404.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

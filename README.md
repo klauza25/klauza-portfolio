@@ -59,6 +59,8 @@ L'interface d'administration est disponible sur **`/admin`** (par exemple `http:
 - Un mode **JSON brut** permet de coller directement la structure complète.
 - Les pages concernées sont rendues côté serveur à chaque requête : les modifications apparaissent sans rebuild.
 
+> ⚠️ Sur Netlify, le système de fichiers des fonctions est en lecture seule et éphémère : l'admin ne peut donc pas écrire `data/content.json` en production. Pour un usage en ligne, remplacez ce stockage par un CMS headless ou une base de données (ou prévoyez un build déclenché après modification). En local / Node, tout fonctionne.
+
 ## Personnalisation
 
 Le profil, la formation, les liens sociaux et les valeurs par défaut sont centralisés dans `src/lib/data.ts`.
