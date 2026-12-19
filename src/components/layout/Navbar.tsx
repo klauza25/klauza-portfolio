@@ -89,6 +89,42 @@ export function Navbar() {
               Plus
               <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${moreOpen ? "rotate-180" : ""}`} />
             </button>
+
+            <AnimatePresence>
+              {moreOpen && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Fermer le menu Plus"
+                    onClick={() => setMoreOpen(false)}
+                    className="fixed inset-0 z-40 cursor-default"
+                  />
+                  <motion.div
+                    initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                    transition={{ duration: 0.18 }}
+                    className="glass-strong absolute left-0 top-full z-50 mt-2 w-56 rounded-2xl p-2 shadow-2xl"
+                  >
+                    {secondary.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMoreOpen(false)}
+                        className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
+                          isActive(item.href)
+                            ? "bg-white/[0.07] text-white"
+                            : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
+                        }`}
+                      >
+                        {item.label}
+                        <span className="font-mono text-[10px] text-slate-600">{item.index}</span>
+                      </Link>
+                    ))}
+                  </motion.div>
+                </>
+              )}
+            </AnimatePresence>
           </div>
         </div>
 
@@ -124,40 +160,6 @@ export function Navbar() {
           </button>
         </div>
       </nav>
-
-      <AnimatePresence>
-        {moreOpen && (
-          <>
-            <button
-              type="button"
-              aria-label="Fermer le menu Plus"
-              onClick={() => setMoreOpen(false)}
-              className="fixed inset-0 z-40 cursor-default"
-            />
-            <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.98 }}
-            transition={{ duration: 0.18 }}
-            className="glass-strong absolute right-8 top-full z-50 w-56 rounded-2xl p-2 shadow-2xl lg:right-12 xl:right-16"
-          >
-            {secondary.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMoreOpen(false)}
-                className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm transition-colors ${
-                  isActive(item.href) ? "bg-white/[0.07] text-white" : "text-slate-300 hover:bg-white/[0.05] hover:text-white"
-                }`}
-              >
-                {item.label}
-                <span className="font-mono text-[10px] text-slate-600">{item.index}</span>
-              </Link>
-            ))}
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
 
       <AnimatePresence>
         {open && (
