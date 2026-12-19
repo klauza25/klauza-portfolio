@@ -74,6 +74,20 @@ La route `src/app/api/contact/route.ts` valide les données et inclut un honeypo
 
 Compatible avec Vercel, Netlify et tout hébergeur Next.js. La scène 3D est chargée côté client uniquement (`dynamic` avec `ssr: false`) pour éviter les problèmes de rendu serveur.
 
+### Mettre à jour le site existant `klauscv.netlify.app`
+
+Le site actuel a été déployé manuellement (Netlify Drop, fichiers statiques). Pour le remplacer par ce portfolio **sans changer d'URL** :
+
+1. Ouvrir le site **klauscv.netlify.app** dans Netlify.
+2. **Site settings → Build & deploy → Repository → Link to Git provider** (ou *Change repository*).
+3. Choisir **GitHub** puis le dépôt **`klauza25/klauza-portfolio`**, branche **`main`**.
+4. Netlify lit automatiquement `netlify.toml` : `npm run build`, publish `.next`, plugin `@netlify/plugin-nextjs`, Node 22.
+5. Cliquer sur **Trigger deploy → Deploy site**.
+
+L'URL `klauscv.netlify.app` reste la même. Ensuite, chaque `git push` sur `main` redéploie automatiquement.
+
+> Si le bouton « Link to Git provider » n'apparaît pas, supprimez l'ancien site Netlify Drop et recréez un site depuis Git avec le dépôt ci-dessus, puis ajoutez le domaine `klauscv.netlify.app` (le nom de site Netlify doit rester `klauscv`).
+
 ---
 
 © Samba Klaus Gloire Japhet — `<Klauza Dev/>`
