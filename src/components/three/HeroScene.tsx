@@ -1,9 +1,10 @@
 "use client";
 
-import { Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { GLTFLoader, KTX2Loader } from "three-stdlib";
 import * as THREE from "three";
 
 /** Modèle 3D réel — laptop CC0 1.0 (tevy.dev), URL épinglée, CORS ouvert. */
@@ -373,8 +374,17 @@ type Overlay = {
 };
 
 function RealLaptop({ editorTexture }: { editorTexture: THREE.Texture }) {
-  const { scene } = useGLTF(LAPTOP_MODEL);
-  const { camera } = useThree();
+  const { camera, gl } = useThree();
+  const extendLoader = useCallback(
+    (loader: GLTFLoader) => {
+      const ktx2 = new KTX2Loader()
+        .setTranscoderPath("/basis/")
+        .detectSupport(gl);
+      loader.setKTX2Loader(ktx2);
+    },
+    [gl]
+  );
+  const { scene } = useGLTF(LAPTOP_MODEL, true, true, extendLoader);
   const [overlay, setOverlay] = useState<Overlay | null>(null);
 
   const model = useMemo(() => {
@@ -513,5 +523,3 @@ export function HeroScene() {
     </Canvas>
   );
 }
-
-useGLTF.preload(LAPTOP_MODEL);
