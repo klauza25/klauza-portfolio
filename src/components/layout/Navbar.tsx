@@ -7,6 +7,7 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { briefUrl, navigation, profile } from "@/lib/data";
+import { ThemeToggle } from "./ThemeToggle";
 
 const primaryHrefs = ["/", "/projets", "/competences", "/contact"];
 const secondaryHrefs = ["/a-propos", "/experiences", "/formation", "/devis"];
@@ -129,6 +130,7 @@ export function Navbar() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 lg:gap-2.5">
+          <ThemeToggle />
           <a
             href={briefUrl}
             target="_blank"

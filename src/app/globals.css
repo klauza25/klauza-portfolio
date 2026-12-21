@@ -147,3 +147,107 @@ body {
 .card-shine:hover::after {
   opacity: 1;
 }
+
+/* ---------- Thème clair (bouton dans la navbar) ---------- */
+html.light {
+  --background: #f5f7fb;
+  --foreground: #111827;
+  --muted: #64748b;
+}
+
+html.light body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+html.light ::selection {
+  background: rgba(109, 40, 217, 0.18);
+  color: #111827;
+}
+
+html.light ::-webkit-scrollbar-track {
+  background: #e8ebf3;
+}
+html.light ::-webkit-scrollbar-thumb {
+  background: #c3c9d8;
+  border: 2px solid #e8ebf3;
+}
+
+html.light .text-white {
+  color: #111827;
+}
+html.light .text-slate-200 {
+  color: #1e293b;
+}
+html.light .text-slate-300 {
+  color: #334155;
+}
+html.light .text-slate-400 {
+  color: #475569;
+}
+html.light .text-slate-500,
+html.light .text-slate-600 {
+  color: #64748b;
+}
+html.light .text-violet-300,
+html.light .text-cyan-300,
+html.light .text-emerald-200 {
+  color: #6d28d9;
+}
+html.light .text-emerald-200 {
+  color: #047857;
+}
+
+html.light [class*="border-white/"] {
+  border-color: rgba(15, 23, 42, 0.12);
+}
+html.light [class*="bg-white/"] {
+  background-color: rgba(15, 23, 42, 0.04);
+}
+html.light [class*="bg-[#"][class*="backdrop-blur"] {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+}
+html.light [class*="border-white/5"] {
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+html.light .glass {
+  border-color: rgba(15, 23, 42, 0.1);
+  background-color: rgba(255, 255, 255, 0.78);
+}
+html.light .glass-strong {
+  border-color: rgba(15, 23, 42, 0.1);
+  background-color: rgba(255, 255, 255, 0.95);
+}
+
+html.light .text-gradient,
+html.light .text-gradient-cyan {
+  background-image: linear-gradient(90deg, #6d28d9, #be185d, #0891b2);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html.light .btn-primary,
+html.light .btn-primary * {
+  color: #fff !important;
+}
+html.light .btn-ghost {
+  color: #111827 !important;
+}
+
+html.light .glow-orb {
+  opacity: 0.22;
+}
+html.light .grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+}
+html.light .noise {
+  opacity: 0.02;
+}
+
+html.light .card-shine::after {
+  background: radial-gradient(300px circle at var(--x, 50%) var(--y, 0%), rgba(15, 23, 42, 0.05), transparent 70%);
+}
