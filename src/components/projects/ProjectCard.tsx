@@ -32,7 +32,7 @@ export function ProjectCard({ project, compact = false }: { project: Project; co
           className="object-cover object-top transition-transform duration-700 group-hover:scale-[1.05]"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080b14]/85 via-transparent to-transparent" />
-        <span className="absolute bottom-3 left-4 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#080b14]/75 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-300 backdrop-blur-md">
+        <span className="on-image on-image-badge absolute bottom-3 left-4 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#080b14]/75 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-300 backdrop-blur-md">
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: project.glow }} />
           Aperçu
         </span>

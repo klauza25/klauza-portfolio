@@ -212,6 +212,25 @@ html.light [class*="bg-violet-600"],
 html.light [class*="bg-fuchsia-600"] {
   color: #fff !important;
 }
+html.light [class*="bg-ink-"],
+html.light [class*="bg-black/"] {
+  background-color: rgba(255, 255, 255, 0.86) !important;
+}
+
+/* Le logo est un dégradé clair : on le fonce pour qu'il reste lisible sur fond blanc */
+html.light img[src*="logo-mark"] {
+  filter: brightness(0) saturate(100%) invert(18%) sepia(32%) saturate(1800%) hue-rotate(248deg) brightness(88%) contrast(95%);
+}
+
+/* Textes posés sur une image : toujours blancs, quel que soit le thème */
+html.light .on-image,
+html.light .on-image * {
+  color: #fff !important;
+}
+html.light .on-image-badge {
+  background-color: rgba(8, 11, 20, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
 
 html.light .glass {
   border-color: rgba(15, 23, 42, 0.1);

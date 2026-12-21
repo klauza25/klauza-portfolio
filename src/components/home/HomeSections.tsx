@@ -46,7 +46,7 @@ export function AboutPreview() {
                       className="object-cover object-top"
                     />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080a13]/80 via-transparent to-transparent" />
-                    <span className="absolute bottom-3 left-3 rounded-full border border-white/20 bg-[#080a13]/80 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-violet-200 backdrop-blur-md">
+                    <span className="on-image on-image-badge absolute bottom-3 left-3 rounded-full border border-white/20 bg-[#080a13]/80 px-3 py-1 font-mono text-[9px] uppercase tracking-[0.18em] text-violet-200 backdrop-blur-md">
                       Klauza Dev
                     </span>
                   </div>
