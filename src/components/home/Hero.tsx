@@ -89,47 +89,11 @@ export function Hero() {
           transition={{ duration: 1.2, delay: 0.25, ease: "easeOut" }}
           className="relative h-[340px] w-full sm:h-[440px] lg:h-[620px]"
         >
-          <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(139,92,246,0.16),transparent_65%)]" />
+          <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(110,168,255,0.10),transparent_65%)]" />
           <SceneCanvas />
-
-          <div className="pointer-events-none absolute inset-0 z-10">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 1.4 }}
-              className="absolute inset-4"
-            >
-              <span className="absolute left-0 top-0 h-6 w-6 border-l border-t border-orange-400/40" />
-              <span className="absolute right-0 top-0 h-6 w-6 border-r border-t border-cyan-400/40" />
-              <span className="absolute bottom-0 left-0 h-6 w-6 border-b border-l border-orange-400/40" />
-              <span className="absolute bottom-0 right-0 h-6 w-6 border-b border-r border-cyan-400/40" />
-
-              <div className="absolute left-0 top-0 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
-                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                sys.online
-              </div>
-              <div className="absolute right-0 top-0 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
-                3 devices / 1 codebase
-              </div>
-              <div className="absolute bottom-0 left-0 font-mono text-[9px] uppercase tracking-[0.18em] text-slate-500">
-                responsive.engine · v2.6
-              </div>
-              <div className="absolute bottom-0 right-0 flex items-end gap-1">
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <motion.span
-                    key={i}
-                    animate={{ height: [4, 12, 4] }}
-                    transition={{ duration: 0.9 + i * 0.15, repeat: Infinity, ease: "easeInOut" }}
-                    className="w-0.5 rounded-full bg-orange-400/70"
-                  />
-                ))}
-              </div>
-            </motion.div>
-
-            <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#080a12]/70 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400 backdrop-blur-xl">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange-400" />
-              responsive.system · live sync
-            </div>
+          <div className="pointer-events-none absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#080a12]/70 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400 backdrop-blur-xl">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+            édition en direct · python / next.js
           </div>
         </motion.div>
       </div>

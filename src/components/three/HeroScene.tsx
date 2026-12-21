@@ -2,37 +2,188 @@
 
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Billboard, Edges, Float, RoundedBox, Sparkles } from "@react-three/drei";
-import { Bloom, ChromaticAberration, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { Edges, RoundedBox } from "@react-three/drei";
+import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
 import * as THREE from "three";
 
-const FLARE = "#ff6a2a";
-const ICE = "#5ee7ff";
-const MINT = "#6fffb0";
-const VIOLET = "#a78bfa";
-const GOLD = "#ffd166";
-
-const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
-const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-const easeOutBack = (t: number) => {
-  const overshoot = 1.6;
-  return 1 + (overshoot + 1) * Math.pow(t - 1, 3) + overshoot * Math.pow(t - 1, 2);
+const C = {
+  bg: "#0d1117",
+  chrome: "#151b24",
+  panel: "#111820",
+  sidebar: "#0f151d",
+  border: "#202b38",
+  text: "#d7dee8",
+  dim: "#6b7b8f",
+  keyword: "#c792ea",
+  string: "#a5d6a7",
+  number: "#f7b267",
+  fn: "#82aaff",
+  comment: "#546274",
+  tag: "#ff8a65",
+  green: "#4ade80",
 };
-const reveal = (elapsed: number, delay: number, duration = 1.1) =>
-  easeOutCubic(clamp01((elapsed - delay) / duration));
 
-function useReveal(delay: number, distance = 0.55) {
-  const ref = useRef<THREE.Group>(null);
-  useFrame((state) => {
-    if (!ref.current) return;
-    const progress = reveal(state.clock.elapsedTime, delay);
-    ref.current.scale.setScalar(Math.max(0.001, easeOutBack(progress)));
-    ref.current.position.y = (1 - progress) * distance;
+const CHAR_W = 9.2;
+const LINE_H = 24;
+const CODE_X = 372;
+const CODE_Y = 150;
+
+type Glyph = { ch: string; color: string; row: number; col: number };
+
+const snippets = [
+  {
+    file: "models.py",
+    lang: "Python",
+    lines: [
+      "from django.db import models",
+      "",
+      "class Project(models.Model):",
+      "    title = models.CharField(max_length=120)",
+      "    slug = models.SlugField(unique=True)",
+      "    description = models.TextField()",
+      "    created_at = models.DateTimeField(",
+      "        auto_now_add=True",
+      "    )",
+      "",
+      "    def __str__(self):",
+      "        return self.title",
+    ],
+  },
+  {
+    file: "Counter.tsx",
+    lang: "React · TypeScript",
+    lines: [
+      '"use client";',
+      "",
+      'import { useState } from "react";',
+      "",
+      "export default function Counter() {",
+      "  const [count, setCount] = useState(0);",
+      "",
+      "  return (",
+      "    <button",
+      "      onClick={() => setCount(count + 1)}",
+      "      className='rounded-full bg-orange-500'",
+      "    >",
+      "      Clics : {count}",
+      "    </button>",
+      "  );",
+      "}",
+    ],
+  },
+  {
+    file: "page.tsx",
+    lang: "Next.js · App Router",
+    lines: [
+      'import Link from "next/link";',
+      "",
+      "export default function HomePage() {",
+      "  return (",
+      '    <main className="mx-auto max-w-5xl px-6">',
+      '      <h1 className="text-5xl font-bold">',
+      "        Klaus Samba",
+      "      </h1>",
+      "      <p>Développeur Full Stack & IA agentique</p>",
+      '      <Link href="/projets">Mes projets</Link>',
+      "    </main>",
+      "  );",
+      "}",
+    ],
+  },
+  {
+    file: "data.ts",
+    lang: "TypeScript",
+    lines: [
+      "export type Project = {",
+      "  slug: string;",
+      "  title: string;",
+      "  stack: string[];",
+      "};",
+      "",
+      "export const projects: Project[] = [",
+      '  { slug: "univers-academy",',
+      '    title: "Univers Academy",',
+      '    stack: ["Django", "Python"] },',
+      '  { slug: "projectbrief",',
+      '    title: "ProjectBrief",',
+      '    stack: ["Next.js", "React"] },',
+      "];",
+    ],
+  },
+];
+
+const KEYWORDS = new Set([
+  "from", "import", "export", "default", "function", "return", "const", "let", "var",
+  "class", "def", "new", "if", "else", "await", "async", "type", "interface", "extends",
+  "True", "False", "None", "null", "undefined", "self",
+]);
+
+function tokenize(line: string) {
+  const parts = line.split(
+    /(\/\/.*|#.*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|\b\d+(?:\.\d+)?\b|\b[A-Za-z_$][\w$]*\b)/g
+  );
+  return parts.map((part) => {
+    let color = C.text;
+    if (/^(\/\/|#)/.test(part)) color = C.comment;
+    else if (/^["'`]/.test(part)) color = C.string;
+    else if (/^\d/.test(part)) color = C.number;
+    else if (KEYWORDS.has(part)) color = C.keyword;
+    else if (/^[A-Za-z_$][\w$]*$/.test(part)) color = /^[A-Z]/.test(part) ? C.tag : C.fn;
+    return { text: part, color };
   });
-  return ref;
 }
 
-function makeTexture(width: number, height: number) {
+function buildGlyphs(snippet: (typeof snippets)[number]) {
+  const glyphs: Glyph[] = [];
+  snippet.lines.forEach((line, row) => {
+    let col = 0;
+    tokenize(line).forEach((token) => {
+      for (const ch of token.text) {
+        if (ch === "\t") {
+          col += 2;
+          continue;
+        }
+        glyphs.push({ ch, color: token.color, row, col });
+        col += 1;
+      }
+    });
+  });
+  return glyphs;
+}
+
+const prepared = snippets.map((snippet) => ({ ...snippet, glyphs: buildGlyphs(snippet) }));
+const TYPE_SPEED = 26;
+const ERASE_SPEED = 58;
+const HOLD = 2.4;
+const GAP = 0.8;
+
+const timings = prepared.map((snippet) => {
+  const typing = snippet.glyphs.length / TYPE_SPEED;
+  const erasing = snippet.glyphs.length / ERASE_SPEED;
+  return { typing, erasing, total: typing + HOLD + erasing + GAP };
+});
+const CYCLE = timings.reduce((sum, timing) => sum + timing.total, 0);
+
+function typingState(elapsed: number) {
+  let time = (elapsed + 2.2) % CYCLE;
+  for (let i = 0; i < prepared.length; i++) {
+    const timing = timings[i];
+    if (time < timing.total) {
+      if (time < timing.typing) return { index: i, visible: Math.floor(time * TYPE_SPEED) };
+      time -= timing.typing;
+      if (time < HOLD) return { index: i, visible: prepared[i].glyphs.length };
+      time -= HOLD;
+      if (time < timing.erasing) {
+        return { index: i, visible: prepared[i].glyphs.length - Math.floor(time * ERASE_SPEED) };
+      }
+      return { index: i, visible: 0 };
+    }
+    time -= timing.total;
+  }
+  return { index: 0, visible: 0 };
+}
+
+function makeCanvas(width: number, height: number) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -49,752 +200,321 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.roundRect(x, y, w, h, r);
 }
 
-function scanlines(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  ctx.fillStyle = "rgba(255,255,255,0.018)";
-  for (let y = 0; y < height; y += 4) ctx.fillRect(0, y, width, 1);
-}
+const explorer = [
+  { label: "folio", depth: 0, folder: true },
+  { label: "src", depth: 1, folder: true },
+  { label: "app", depth: 2, folder: true },
+  { label: "page.tsx", depth: 3, file: "page.tsx" },
+  { label: "components", depth: 2, folder: true },
+  { label: "Counter.tsx", depth: 3, file: "Counter.tsx" },
+  { label: "lib", depth: 2, folder: true },
+  { label: "data.ts", depth: 3, file: "data.ts" },
+  { label: "models.py", depth: 1, file: "models.py" },
+  { label: "package.json", depth: 1, file: "package.json" },
+];
 
-function drawPhone(ctx: CanvasRenderingContext2D, t: number) {
-  const W = 360;
-  const H = 720;
-  const pulse = (Math.sin(t * 1.8) + 1) / 2;
+function drawEditor(ctx: CanvasRenderingContext2D, elapsed: number) {
+  const W = 1600;
+  const H = 900;
+  const state = typingState(elapsed);
+  const snippet = prepared[state.index];
 
-  ctx.fillStyle = "#060a11";
+  ctx.fillStyle = C.bg;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = "#0c1420";
-  ctx.fillRect(0, 0, W, 46);
-  ctx.fillStyle = "#cbd5e1";
-  ctx.font = "13px 'JetBrains Mono', monospace";
-  ctx.fillText("09:41", 22, 30);
-  ctx.fillStyle = ICE;
-  ctx.beginPath();
-  ctx.arc(318, 24, 4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = MINT;
-  ctx.fillRect(288, 19, 20, 10);
-
-  ctx.fillStyle = "#0b111b";
-  ctx.fillRect(0, 46, W, 92);
-  ctx.fillStyle = FLARE;
-  roundRect(ctx, 22, 72, 26, 26, 7);
-  ctx.fill();
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 21px sans-serif";
-  ctx.fillText("Mon App", 60, 93);
-  ctx.fillStyle = "#64748b";
-  ctx.font = "12px 'JetBrains Mono', monospace";
-  ctx.fillText("responsive · mobile", 60, 116);
-
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "14px sans-serif";
-  ctx.fillText("Bonjour Klaus 👋", 22, 176);
-  ctx.fillStyle = "#475569";
-  ctx.font = "12px sans-serif";
-  ctx.fillText("Votre système est synchronisé.", 22, 198);
-
-  const cards = [
-    { title: "Tableau de bord", sub: "Vue d'ensemble", color: FLARE, value: "+18%" },
-    { title: "Nouvelles demandes", sub: "12 à traiter", color: ICE, value: "12" },
-    { title: "Statistiques", sub: "Temps réel", color: MINT, value: "72%" },
-  ];
-  cards.forEach((card, i) => {
-    const y = 222 + i * 130;
-    ctx.fillStyle = "#101927";
-    roundRect(ctx, 20, y, 320, 110, 18);
-    ctx.fill();
-    ctx.strokeStyle = i === 0 ? card.color : "#233145";
-    ctx.lineWidth = i === 0 ? 2 + pulse * 2 : 1;
-    ctx.stroke();
-    ctx.fillStyle = card.color;
-    roundRect(ctx, 36, y + 20, 42, 42, 12);
-    ctx.fill();
-    ctx.fillStyle = "#e5e7eb";
-    ctx.font = "bold 17px sans-serif";
-    ctx.fillText(card.title, 92, y + 39);
-    ctx.fillStyle = "#8b98a8";
-    ctx.font = "13px sans-serif";
-    ctx.fillText(card.sub, 92, y + 62);
-    ctx.fillStyle = card.color;
-    ctx.font = "bold 16px 'JetBrains Mono', monospace";
-    ctx.textAlign = "right";
-    ctx.fillText(card.value, 322, y + 40);
-    ctx.textAlign = "left";
-    if (i === 0) {
-      ctx.fillStyle = "#1e2b3d";
-      roundRect(ctx, 92, y + 78, 210, 6, 3);
-      ctx.fill();
-      ctx.fillStyle = card.color;
-      roundRect(ctx, 92, y + 78, 60 + pulse * 130, 6, 3);
-      ctx.fill();
-    }
-  });
-
-  ctx.fillStyle = "#0b111b";
-  ctx.fillRect(0, 660, W, 60);
-  ["Accueil", "Données", "Profil"].forEach((label, i) => {
-    ctx.fillStyle = i === 0 ? FLARE : "#64748b";
+  // Barre de titre et onglets
+  ctx.fillStyle = C.chrome;
+  ctx.fillRect(0, 0, W, 42);
+  ["#ff5f57", "#febc2e", "#28c840"].forEach((color, i) => {
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(60 + i * 120, 684, 8, 0, Math.PI * 2);
+    ctx.arc(22 + i * 20, 21, 6, 0, Math.PI * 2);
     ctx.fill();
-    ctx.font = "11px sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(label, 60 + i * 120, 710);
-    ctx.textAlign = "left";
   });
-  scanlines(ctx, W, H);
-}
+  ctx.fillStyle = C.dim;
+  ctx.font = "14px 'JetBrains Mono', monospace";
+  ctx.textAlign = "center";
+  ctx.fillText("folio — Visual Studio Code", W / 2, 26);
+  ctx.textAlign = "left";
 
-function drawTablet(ctx: CanvasRenderingContext2D, t: number) {
-  const W = 800;
-  const H = 560;
-  const pulse = (Math.sin(t * 1.6) + 1) / 2;
-
-  ctx.fillStyle = "#070c14";
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#0d1522";
-  ctx.fillRect(0, 0, W, 70);
-  ctx.fillStyle = FLARE;
-  roundRect(ctx, 22, 22, 22, 22, 6);
-  ctx.fill();
-  ctx.fillStyle = "#e5e7eb";
-  ctx.font = "bold 19px sans-serif";
-  ctx.fillText("Mon App", 56, 41);
-  ctx.fillStyle = "#64748b";
-  ctx.font = "12px 'JetBrains Mono', monospace";
-  ctx.fillText("render 02 · 2 columns", 58, 60);
-  ctx.fillStyle = ICE;
-  ctx.font = "12px 'JetBrains Mono', monospace";
-  ctx.fillText("● LIVE", 700, 42);
-
-  const cards = [
-    { label: "Activité", value: "+18%", sub: "cette semaine", color: FLARE },
-    { label: "Utilisateurs", value: "1 248", sub: "connectés", color: ICE },
-    { label: "Revenus", value: "72%", sub: "de l'objectif", color: MINT },
-    { label: "Objectifs", value: "4/6", sub: "atteints", color: GOLD },
-  ];
-  cards.forEach((card, i) => {
-    const x = 28 + (i % 2) * 380;
-    const y = 96 + Math.floor(i / 2) * 198;
-    ctx.fillStyle = "#101927";
-    roundRect(ctx, x, y, 356, 176, 16);
-    ctx.fill();
-    ctx.strokeStyle = i === 0 ? card.color : "#233145";
-    ctx.lineWidth = i === 0 ? 2 + pulse * 2 : 1;
-    ctx.stroke();
-    ctx.fillStyle = card.color;
-    roundRect(ctx, x + 20, y + 18, 32, 32, 9);
-    ctx.fill();
-    ctx.fillStyle = "#e5e7eb";
-    ctx.font = "bold 16px sans-serif";
-    ctx.fillText(card.label, x + 64, y + 39);
-    ctx.fillStyle = card.color;
-    ctx.font = "bold 22px 'JetBrains Mono', monospace";
-    ctx.textAlign = "right";
-    ctx.fillText(card.value, x + 334, y + 40);
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#8b98a8";
-    ctx.font = "12px sans-serif";
-    ctx.fillText(card.sub, x + 20, y + 72);
-    for (let b = 0; b < 8; b++) {
-      const height = 22 + ((b * 13 + i * 7 + Math.floor(t * 2)) % 44);
-      ctx.globalAlpha = 0.35 + (b / 8) * 0.5;
-      ctx.fillStyle = card.color;
-      ctx.fillRect(x + 20 + b * 41, y + 152 - height, 26, height);
+  prepared.forEach((item, i) => {
+    const x = 330 + i * 190;
+    const active = i === state.index;
+    ctx.fillStyle = active ? C.bg : C.chrome;
+    ctx.fillRect(x, 42, 188, 38);
+    if (active) {
+      ctx.fillStyle = C.fn;
+      ctx.fillRect(x, 42, 188, 2);
     }
-    ctx.globalAlpha = 1;
+    ctx.fillStyle = active ? C.text : C.dim;
+    ctx.font = "14px 'JetBrains Mono', monospace";
+    ctx.fillText(item.file, x + 14, 66);
+    ctx.fillStyle = active ? C.dim : "transparent";
+    ctx.fillText("×", x + 166, 66);
   });
-  scanlines(ctx, W, H);
-}
 
-function drawDesktop(ctx: CanvasRenderingContext2D, t: number) {
-  const W = 1200;
-  const H = 700;
-  const pulse = (Math.sin(t * 1.7) + 1) / 2;
-
-  ctx.fillStyle = "#060a11";
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.fillStyle = "#0b111b";
-  ctx.fillRect(0, 0, 210, H);
-  ctx.fillStyle = FLARE;
-  roundRect(ctx, 26, 26, 24, 24, 7);
-  ctx.fill();
-  ctx.fillStyle = "#e5e7eb";
-  ctx.font = "bold 18px sans-serif";
-  ctx.fillText("Mon App", 60, 45);
-  ctx.fillStyle = "#64748b";
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.fillText("responsive · web", 60, 64);
-  ["Vue d'ensemble", "Projets", "Utilisateurs", "Rapports", "Réglages"].forEach((label, i) => {
+  // Barre d'activité
+  ctx.fillStyle = C.sidebar;
+  ctx.fillRect(0, 42, 56, 808);
+  for (let i = 0; i < 5; i++) {
+    const y = 76 + i * 52;
+    ctx.strokeStyle = i === 0 ? C.text : "#455366";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(17, y, 20, 20);
     if (i === 0) {
-      ctx.fillStyle = "rgba(255,106,42,0.12)";
-      roundRect(ctx, 16, 104 + i * 52, 180, 40, 10);
-      ctx.fill();
+      ctx.fillStyle = C.fn;
+      ctx.fillRect(17, y, 2, 20);
     }
-    ctx.fillStyle = i === 0 ? FLARE : "#64748b";
-    ctx.font = "14px sans-serif";
-    ctx.fillText(label, 34, 130 + i * 52);
-  });
+  }
 
-  ctx.fillStyle = "#0d1522";
-  ctx.fillRect(210, 0, W - 210, 70);
-  ctx.fillStyle = "#e5e7eb";
-  ctx.font = "bold 19px sans-serif";
-  ctx.fillText("Tableau de bord", 240, 43);
-  ctx.fillStyle = MINT;
+  // Explorateur de fichiers
+  ctx.fillStyle = C.sidebar;
+  ctx.fillRect(56, 42, 244, 808);
+  ctx.fillStyle = C.dim;
   ctx.font = "12px 'JetBrains Mono', monospace";
-  ctx.fillText("● system healthy", 1010, 42);
-
-  const stats = [
-    { label: "Utilisateurs", value: "12 480", color: FLARE },
-    { label: "Sessions", value: "38 210", color: ICE },
-    { label: "Conversion", value: "72,4 %", color: MINT },
-    { label: "Latence", value: "42 ms", color: GOLD },
-  ];
-  stats.forEach((stat, i) => {
-    const x = 240 + i * 232;
-    ctx.fillStyle = "#101927";
-    roundRect(ctx, x, 96, 212, 112, 14);
-    ctx.fill();
-    ctx.strokeStyle = i === 0 ? stat.color : "#233145";
-    ctx.lineWidth = i === 0 ? 2 + pulse * 2 : 1;
-    ctx.stroke();
-    ctx.fillStyle = "#8b98a8";
-    ctx.font = "12px sans-serif";
-    ctx.fillText(stat.label, x + 18, 126);
-    ctx.fillStyle = stat.color;
-    ctx.font = "bold 28px 'JetBrains Mono', monospace";
-    ctx.fillText(stat.value, x + 18, 174);
+  ctx.fillText("EXPLORATEUR", 74, 68);
+  explorer.forEach((entry, i) => {
+    const y = 100 + i * 28;
+    const active = entry.file === snippet.file;
+    if (active) {
+      ctx.fillStyle = "rgba(130,170,255,0.12)";
+      ctx.fillRect(56, y - 18, 244, 26);
+    }
+    ctx.fillStyle = active ? C.text : entry.folder ? "#9aa8ba" : C.dim;
+    ctx.fillText(entry.folder ? "▾ " : "  ", 70 + entry.depth * 14, y);
+    ctx.fillText(entry.label, 86 + entry.depth * 14, y);
   });
 
-  ctx.fillStyle = "#101927";
-  roundRect(ctx, 240, 228, 690, 414, 16);
-  ctx.fill();
-  ctx.strokeStyle = "#233145";
-  ctx.stroke();
-  ctx.fillStyle = "#e5e7eb";
-  ctx.font = "bold 16px sans-serif";
-  ctx.fillText("Activité en temps réel", 264, 264);
-  ctx.fillStyle = "#64748b";
-  ctx.font = "11px 'JetBrains Mono', monospace";
-  ctx.fillText("LAST 60s · SYNCED", 760, 264);
+  // Fil d'Ariane
+  ctx.fillStyle = C.panel;
+  ctx.fillRect(300, 80, 1120, 52);
+  ctx.fillStyle = C.dim;
+  ctx.font = "14px 'JetBrains Mono', monospace";
+  ctx.fillText(`folio  ›  ${snippet.file}  ›  ${snippet.lang}`, 326, 112);
 
-  ctx.beginPath();
-  ctx.moveTo(264, 560);
-  for (let i = 0; i <= 60; i++) {
-    const x = 264 + i * 10.5;
-    const y = 430 - (Math.sin(i * 0.28 + t) * 44 + Math.cos(i * 0.11) * 34);
-    ctx.lineTo(x, y);
-  }
-  ctx.lineTo(894, 560);
-  ctx.closePath();
-  const gradient = ctx.createLinearGradient(0, 360, 0, 560);
-  gradient.addColorStop(0, "rgba(255,106,42,0.28)");
-  gradient.addColorStop(1, "rgba(255,106,42,0)");
-  ctx.fillStyle = gradient;
-  ctx.fill();
-  ctx.beginPath();
-  for (let i = 0; i <= 60; i++) {
-    const x = 264 + i * 10.5;
-    const y = 430 - (Math.sin(i * 0.28 + t) * 44 + Math.cos(i * 0.11) * 34);
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.strokeStyle = FLARE;
-  ctx.lineWidth = 3;
-  ctx.stroke();
+  // Numéros de ligne
+  ctx.font = "15px 'JetBrains Mono', monospace";
+  snippet.lines.forEach((_, i) => {
+    ctx.fillStyle = "#3d4a5c";
+    ctx.textAlign = "right";
+    ctx.fillText(String(i + 1).padStart(2, "0"), CODE_X - 22, CODE_Y + i * LINE_H);
+  });
+  ctx.textAlign = "left";
 
-  ctx.fillStyle = "#101927";
-  roundRect(ctx, 954, 228, 224, 414, 16);
-  ctx.fill();
-  ctx.strokeStyle = "#233145";
-  ctx.stroke();
-  ctx.fillStyle = "#e5e7eb";
-  ctx.font = "bold 15px sans-serif";
-  ctx.fillText("Détails", 976, 262);
-  for (let i = 0; i < 6; i++) {
-    ctx.fillStyle = "#182334";
-    roundRect(ctx, 976, 286 + i * 56, 180, 38, 8);
-    ctx.fill();
-    ctx.fillStyle = i % 2 ? ICE : MINT;
-    ctx.fillRect(986, 299 + i * 56, 8, 12);
-    ctx.fillStyle = "#475569";
-    ctx.fillRect(1004, 300 + i * 56, 90, 6);
+  // Code saisi
+  ctx.font = "15px 'JetBrains Mono', monospace";
+  const visible = Math.max(0, Math.min(state.visible, snippet.glyphs.length));
+  for (let i = 0; i < visible; i++) {
+    const glyph = snippet.glyphs[i];
+    ctx.fillStyle = glyph.color;
+    ctx.fillText(glyph.ch, CODE_X + glyph.col * CHAR_W, CODE_Y + glyph.row * LINE_H);
   }
-  scanlines(ctx, W, H);
+
+  // Curseur clignotant
+  if (Math.floor(elapsed * 2) % 2 === 0) {
+    let caretX = CODE_X;
+    let caretY = CODE_Y;
+    if (visible > 0) {
+      const glyph = snippet.glyphs[visible - 1];
+      caretX = CODE_X + (glyph.col + 1) * CHAR_W;
+      caretY = CODE_Y + glyph.row * LINE_H;
+    }
+    ctx.fillStyle = C.green;
+    ctx.fillRect(caretX, caretY - 15, 2, 19);
+  }
+
+  // Minimap
+  ctx.fillStyle = "#0b1016";
+  ctx.fillRect(1420, 80, 180, 770);
+  for (let i = 0; i < snippet.lines.length; i++) {
+    const width = 30 + ((i * 37 + state.index * 19) % 110);
+    ctx.fillStyle = i % 4 === 0 ? C.keyword : i % 3 === 0 ? C.string : "#334155";
+    ctx.globalAlpha = 0.55;
+    ctx.fillRect(1434, 92 + i * 12, width, 3);
+  }
+  ctx.globalAlpha = 1;
+
+  // Terminal intégré
+  ctx.fillStyle = "#0a0f15";
+  ctx.fillRect(300, 640, 1120, 210);
+  ctx.fillStyle = C.border;
+  ctx.fillRect(300, 640, 1120, 2);
+  ctx.fillStyle = C.dim;
+  ctx.font = "13px 'JetBrains Mono', monospace";
+  ctx.fillText("TERMINAL", 322, 664);
+  const terminalLines = [
+    { text: "$ npm run dev", color: C.green },
+    { text: "> klaus-samba-portfolio@1.0.0 dev", color: C.dim },
+    { text: "▲ Next.js 15.5.31", color: C.text },
+    { text: "   Local: http://localhost:3000", color: C.fn },
+    { text: `✓ Ready in ${(1.1 + Math.sin(elapsed * 0.4) * 0.1).toFixed(1)}s`, color: C.string },
+    { text: `✓ Compiled ${snippet.file} in ${Math.round(80 + Math.sin(elapsed * 2) * 20)}ms`, color: C.string },
+  ];
+  terminalLines.forEach((line, i) => {
+    ctx.fillStyle = line.color;
+    ctx.fillText(line.text, 322, 696 + i * 24);
+  });
+  ctx.fillStyle = C.green;
+  ctx.fillRect(322, 832, 8, 14);
+
+  // Barre d'état
+  ctx.fillStyle = "#1e3a5f";
+  ctx.fillRect(0, 858, 140, 42);
+  ctx.fillStyle = "#0f151d";
+  ctx.fillRect(140, 858, W - 140, 42);
+  ctx.fillStyle = "#e5e7eb";
+  ctx.font = "14px 'JetBrains Mono', monospace";
+  ctx.fillText("⎇ main*", 18, 884);
+  ctx.fillStyle = C.dim;
+  ctx.fillText("0  ⚠ 0", 164, 884);
+  ctx.textAlign = "right";
+  ctx.fillText(`Ln ${snippet.lines.length}, Col 8   Spaces: 2   UTF-8   ${snippet.lang}`, W - 18, 884);
+  ctx.textAlign = "left";
 }
 
-function makeGlowTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas 2D indisponible");
-  const gradient = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
-  gradient.addColorStop(0, "rgba(255,255,255,0.95)");
-  gradient.addColorStop(0.35, "rgba(255,255,255,0.32)");
-  gradient.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 256, 256);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
+function makeDeskTexture() {
+  const { ctx, texture } = makeCanvas(1024, 512);
+  ctx.fillStyle = "#2b1f18";
+  ctx.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 220; i++) {
+    const y = (i * 37) % 512;
+    const alpha = 0.02 + ((i * 13) % 9) * 0.006;
+    ctx.fillStyle = `rgba(180,120,75,${alpha})`;
+    ctx.fillRect(0, y, 1024, 1 + (i % 3));
+  }
+  ctx.fillStyle = "rgba(10,6,4,0.28)";
+  ctx.fillRect(0, 0, 1024, 40);
+  ctx.fillRect(0, 472, 1024, 40);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(2, 1);
   return texture;
 }
 
-function Halo({ color, width, height }: { color: string; width: number; height: number }) {
-  const texture = useMemo(() => makeGlowTexture(), []);
-  return (
-    <mesh position={[0, 0, -0.16]}>
-      <planeGeometry args={[width, height]} />
-      <meshBasicMaterial
-        map={texture}
-        color={color}
-        transparent
-        opacity={0.42}
-        blending={THREE.AdditiveBlending}
-        depthWrite={false}
-        toneMapped={false}
-      />
-    </mesh>
-  );
-}
-
-function Screen({ texture, width, height }: { texture: THREE.Texture; width: number; height: number }) {
-  return (
-    <mesh position={[0, 0, 0.06]}>
-      <planeGeometry args={[width, height]} />
-      <meshBasicMaterial map={texture} toneMapped={false} transparent />
-    </mesh>
-  );
-}
-
-function DeviceLabel({ label, position, color }: { label: string; position: [number, number, number]; color: string }) {
-  const texture = useMemo(() => {
-    const { ctx, texture: tex } = makeTexture(320, 100);
-    ctx.fillStyle = "rgba(6,10,17,0.86)";
-    roundRect(ctx, 4, 4, 312, 92, 22);
+function makeKeyboardTexture() {
+  const { ctx, texture } = makeCanvas(1024, 320);
+  ctx.fillStyle = "#161b22";
+  ctx.fillRect(0, 0, 1024, 320);
+  const rows = ["1234567890-=⌫", "qwertyuiop[]\\", "asdfghjkl;'↵", "zxcvbnm,./⇧"];
+  rows.forEach((row, r) => {
+    let x = 30;
+    for (const ch of row) {
+      ctx.fillStyle = "#222a35";
+      roundRect(ctx, x, 28 + r * 56, 34, 44, 7);
+      ctx.fill();
+      ctx.fillStyle = "#3a4655";
+      roundRect(ctx, x + 2, 30 + r * 56, 30, 38, 6);
+      ctx.fill();
+      ctx.fillStyle = "#8b9aab";
+      ctx.font = "16px 'JetBrains Mono', monospace";
+      ctx.fillText(ch, x + 10, 58 + r * 56);
+      x += 40;
+    }
+  });
+  ["Ctrl", "Alt", "Cmd"].forEach((label, i) => {
+    const x = 30 + i * 60;
+    ctx.fillStyle = "#3a4655";
+    roundRect(ctx, x, 252, 54, 44, 7);
     ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.font = "bold 40px 'JetBrains Mono', monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(label, 160, 52);
-    tex.needsUpdate = true;
-    return tex;
-  }, [label, color]);
-
-  return (
-    <mesh position={position}>
-      <planeGeometry args={[1.08, 0.34]} />
-      <meshBasicMaterial map={texture} transparent toneMapped={false} depthWrite={false} />
-    </mesh>
-  );
+    ctx.fillStyle = "#8b9aab";
+    ctx.font = "14px 'JetBrains Mono', monospace";
+    ctx.fillText(label, x + 7, 280);
+  });
+  ctx.fillStyle = "#3a4655";
+  roundRect(ctx, 220, 252, 340, 44, 7);
+  ctx.fill();
+  ctx.fillStyle = "#8b9aab";
+  ctx.fillText("espace", 360, 280);
+  return texture;
 }
 
-function Phone() {
-  const { ctx, texture } = useMemo(() => makeTexture(360, 720), []);
-  const revealRef = useReveal(0.2, 0.7);
-
-  useFrame((state) => {
-    drawPhone(ctx, state.clock.elapsedTime);
-    texture.needsUpdate = true;
-  });
-
-  return (
-    <Float speed={1.1} rotationIntensity={0.05} floatIntensity={0.2}>
-      <group position={[-2.9, -0.12, 1.05]} rotation={[0, 0.32, -0.045]}>
-        <group ref={revealRef}>
-          <Halo color={FLARE} width={2.5} height={3.6} />
-          <RoundedBox args={[1.16, 2.32, 0.1]} radius={0.14} smoothness={5} castShadow>
-            <meshPhysicalMaterial color="#111821" metalness={0.88} roughness={0.2} clearcoat={1} />
-            <Edges color={FLARE} threshold={15} />
-          </RoundedBox>
-          <Screen texture={texture} width={1.04} height={2.18} />
-          <mesh position={[0, 1.04, 0.07]}>
-            <boxGeometry args={[0.26, 0.04, 0.012]} />
-            <meshBasicMaterial color="#05070b" />
-          </mesh>
-          <pointLight position={[0, 0, 0.6]} color={FLARE} intensity={4} distance={3.2} />
-          <DeviceLabel label="MOBILE" position={[0, -1.5, 0.1]} color={FLARE} />
-        </group>
-      </group>
-    </Float>
-  );
+function makeGlowTexture() {
+  const { ctx, texture } = makeCanvas(256, 256);
+  const gradient = ctx.createRadialGradient(128, 128, 8, 128, 128, 128);
+  gradient.addColorStop(0, "rgba(255,255,255,0.9)");
+  gradient.addColorStop(0.4, "rgba(255,255,255,0.25)");
+  gradient.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 256, 256);
+  return texture;
 }
 
-function Tablet() {
-  const { ctx, texture } = useMemo(() => makeTexture(800, 560), []);
-  const revealRef = useReveal(0.5, 0.6);
-
-  useFrame((state) => {
-    drawTablet(ctx, state.clock.elapsedTime);
-    texture.needsUpdate = true;
-  });
-
+function Keyboard() {
+  const texture = useMemo(() => makeKeyboardTexture(), []);
   return (
-    <Float speed={0.9} rotationIntensity={0.04} floatIntensity={0.16}>
-      <group position={[0, -0.08, 0]} rotation={[0, -0.06, 0]}>
-        <group ref={revealRef}>
-          <Halo color={ICE} width={4} height={3} />
-          <RoundedBox args={[2.6, 1.85, 0.11]} radius={0.09} smoothness={5} castShadow>
-            <meshPhysicalMaterial color="#111821" metalness={0.88} roughness={0.2} clearcoat={1} />
-            <Edges color={ICE} threshold={15} />
-          </RoundedBox>
-          <Screen texture={texture} width={2.44} height={1.69} />
-          <pointLight position={[0, 0, 0.6]} color={ICE} intensity={5} distance={4} />
-          <DeviceLabel label="TABLETTE" position={[0, -1.2, 0.1]} color={ICE} />
-        </group>
-      </group>
-    </Float>
-  );
-}
-
-function Desktop() {
-  const { ctx, texture } = useMemo(() => makeTexture(1200, 700), []);
-  const revealRef = useReveal(0.8, 0.6);
-
-  useFrame((state) => {
-    drawDesktop(ctx, state.clock.elapsedTime);
-    texture.needsUpdate = true;
-  });
-
-  return (
-    <Float speed={0.8} rotationIntensity={0.035} floatIntensity={0.14}>
-      <group position={[3.0, 0.08, -0.7]} rotation={[0, -0.3, 0]}>
-        <group ref={revealRef}>
-          <Halo color={MINT} width={5.2} height={3.4} />
-          <RoundedBox args={[3.5, 2.12, 0.13]} radius={0.07} smoothness={5} castShadow>
-            <meshPhysicalMaterial color="#0f1620" metalness={0.88} roughness={0.2} clearcoat={1} />
-            <Edges color={MINT} threshold={15} />
-          </RoundedBox>
-          <Screen texture={texture} width={3.32} height={1.94} />
-          <mesh position={[0, -1.18, -0.06]} castShadow>
-            <boxGeometry args={[0.16, 0.42, 0.16]} />
-            <meshStandardMaterial color="#182130" metalness={0.8} roughness={0.3} />
-          </mesh>
-          <mesh position={[0, -1.43, -0.03]} castShadow>
-            <boxGeometry args={[0.95, 0.07, 0.5]} />
-            <meshStandardMaterial color="#182130" metalness={0.8} roughness={0.3} />
-          </mesh>
-          <pointLight position={[0, 0, 0.7]} color={MINT} intensity={6} distance={4.5} />
-          <DeviceLabel label="WEB / PC" position={[0, -1.85, 0.1]} color={MINT} />
-        </group>
-      </group>
-    </Float>
-  );
-}
-
-const CORE_POSITION = new THREE.Vector3(0, 1.72, -0.85);
-
-const coreVertexShader = `
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying vec3 vPosition;
-  void main() {
-    vNormal = normalize(normalMatrix * normal);
-    vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
-    vView = normalize(-viewPosition.xyz);
-    vPosition = position;
-    gl_Position = projectionMatrix * viewPosition;
-  }
-`;
-
-const coreFragmentShader = `
-  uniform float uTime;
-  uniform vec3 uFlare;
-  uniform vec3 uIce;
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying vec3 vPosition;
-  void main() {
-    float fresnel = pow(1.0 - max(dot(normalize(vNormal), normalize(vView)), 0.0), 2.3);
-    float bands = pow(max(sin(vPosition.y * 18.0 - uTime * 2.4), 0.0), 7.0);
-    float scan = pow(max(sin((vPosition.y + uTime * 0.4) * 34.0), 0.0), 30.0);
-    float pulse = 0.78 + 0.22 * sin(uTime * 1.5);
-    vec3 color = mix(uFlare, uIce, clamp(fresnel * 0.85 + bands * 0.35, 0.0, 1.0));
-    float alpha = (fresnel * 0.85 + bands * 0.3 + scan * 0.18) * pulse;
-    gl_FragColor = vec4(color * (1.0 + fresnel * 1.6), alpha);
-  }
-`;
-
-function OrbitRing({
-  radius,
-  color,
-  tilt,
-  speed,
-  count,
-}: {
-  radius: number;
-  color: string;
-  tilt: [number, number, number];
-  speed: number;
-  count: number;
-}) {
-  const ref = useRef<THREE.Group>(null);
-  const nodes = useMemo(
-    () =>
-      Array.from({ length: count }, (_, i) => {
-        const angle = (i / count) * Math.PI * 2;
-        return [Math.cos(angle) * radius, Math.sin(angle) * radius, 0] as [number, number, number];
-      }),
-    [count, radius]
-  );
-
-  useFrame((state) => {
-    if (ref.current) ref.current.rotation.z = state.clock.elapsedTime * speed;
-  });
-
-  return (
-    <group ref={ref} rotation={tilt}>
-      <mesh>
-        <torusGeometry args={[radius, 0.006, 6, 128]} />
-        <meshBasicMaterial color={color} transparent opacity={0.45} toneMapped={false} />
+    <group position={[0, -1.88, 1.95]} rotation={[-0.16, 0, 0]}>
+      <RoundedBox args={[3.5, 0.1, 1.15]} radius={0.05} smoothness={4} castShadow receiveShadow>
+        <meshStandardMaterial color="#10151c" metalness={0.35} roughness={0.55} />
+        <Edges color="#2a3442" threshold={15} />
+      </RoundedBox>
+      <mesh position={[0, 0.055, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[3.36, 1.02]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
       </mesh>
-      {nodes.map((position, i) => (
-        <mesh key={i} position={position}>
-          <sphereGeometry args={[i % 3 === 0 ? 0.045 : 0.024, 10, 10]} />
-          <meshBasicMaterial color={i % 3 === 0 ? FLARE : color} toneMapped={false} />
-        </mesh>
-      ))}
     </group>
   );
 }
 
-function HoloCore() {
-  const revealRef = useReveal(0.1, 0.5);
-  const innerRef = useRef<THREE.Mesh>(null);
-  const outerRef = useRef<THREE.Mesh>(null);
-  const uniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uFlare: { value: new THREE.Color(FLARE) },
-      uIce: { value: new THREE.Color(ICE) },
-    }),
+function Mouse() {
+  return (
+    <group position={[2.1, -1.86, 2.05]} rotation={[-0.1, 0.12, 0]}>
+      <RoundedBox args={[0.32, 0.14, 0.5]} radius={0.14} smoothness={5} castShadow>
+        <meshStandardMaterial color="#1a212b" metalness={0.3} roughness={0.5} />
+      </RoundedBox>
+      <mesh position={[0, 0.075, -0.08]}>
+        <boxGeometry args={[0.025, 0.02, 0.1]} />
+        <meshBasicMaterial color="#3d4a5c" />
+      </mesh>
+    </group>
+  );
+}
+
+function CoffeeCup() {
+  const steam = useRef<THREE.Group>(null);
+  const glow = useMemo(() => makeGlowTexture(), []);
+  const puffs = useMemo(
+    () => Array.from({ length: 5 }, (_, i) => ({ x: Math.sin(i * 2.1) * 0.07, offset: i * 0.23 })),
     []
   );
 
   useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    uniforms.uTime.value = t;
-    if (innerRef.current) {
-      innerRef.current.rotation.y = t * 0.32;
-      innerRef.current.rotation.x = Math.sin(t * 0.21) * 0.18;
-    }
-    if (outerRef.current) {
-      outerRef.current.rotation.y = -t * 0.18;
-      outerRef.current.rotation.z = t * 0.09;
-    }
-  });
-
-  return (
-    <group position={CORE_POSITION}>
-      <group ref={revealRef}>
-        <mesh ref={innerRef}>
-          <icosahedronGeometry args={[0.46, 2]} />
-          <meshStandardMaterial
-            color="#0b111c"
-            metalness={0.92}
-            roughness={0.18}
-            emissive={FLARE}
-            emissiveIntensity={0.18}
-          />
-        </mesh>
-        <mesh ref={outerRef}>
-          <icosahedronGeometry args={[0.62, 4]} />
-          <shaderMaterial
-            uniforms={uniforms}
-            vertexShader={coreVertexShader}
-            fragmentShader={coreFragmentShader}
-            transparent
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </mesh>
-        <mesh>
-          <icosahedronGeometry args={[0.7, 1]} />
-          <meshBasicMaterial color={FLARE} wireframe transparent opacity={0.16} toneMapped={false} />
-        </mesh>
-        <OrbitRing radius={0.86} color={FLARE} tilt={[1.2, 0.2, 0]} speed={0.22} count={12} />
-        <OrbitRing radius={1.08} color={ICE} tilt={[0.5, 0.9, 0.4]} speed={-0.17} count={10} />
-        <OrbitRing radius={1.3} color={VIOLET} tilt={[0.15, 0.4, 1.1]} speed={0.13} count={14} />
-        <pointLight color={FLARE} intensity={22} distance={7} />
-      </group>
-    </group>
-  );
-}
-
-const floorVertexShader = `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const floorFragmentShader = `
-  uniform float uTime;
-  uniform vec3 uFlare;
-  uniform vec3 uIce;
-  varying vec2 vUv;
-  void main() {
-    vec2 p = (vUv - 0.5) * 30.0;
-    float d = length(p);
-    vec2 g = abs(fract(p) - 0.5);
-    float grid = smoothstep(0.44, 0.5, max(g.x, g.y)) * 0.16;
-    float rings = pow(max(sin(d * 1.35 - uTime * 1.5), 0.0), 20.0);
-    float sweep = pow(max(sin(atan(p.y, p.x) * 2.0 + uTime * 0.45), 0.0), 26.0) * 0.2;
-    float fade = 1.0 - smoothstep(4.0, 14.0, d);
-    vec3 color = mix(uIce, uFlare, clamp(rings + sweep, 0.0, 1.0));
-    float alpha = (grid + rings * 0.5 + sweep) * fade * 0.7;
-    gl_FragColor = vec4(color * (1.0 + rings), alpha);
-  }
-`;
-
-function FloorField() {
-  const uniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uFlare: { value: new THREE.Color(FLARE) },
-      uIce: { value: new THREE.Color(ICE) },
-    }),
-    []
-  );
-
-  useFrame((state) => {
-    uniforms.uTime.value = state.clock.elapsedTime;
-  });
-
-  return (
-    <mesh position={[0, -2.55, -0.5]} rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[30, 30]} />
-      <shaderMaterial
-        uniforms={uniforms}
-        vertexShader={floorVertexShader}
-        fragmentShader={floorFragmentShader}
-        transparent
-        depthWrite={false}
-        blending={THREE.AdditiveBlending}
-        toneMapped={false}
-      />
-    </mesh>
-  );
-}
-
-function Podium() {
-  const sweepRef = useRef<THREE.Group>(null);
-
-  useFrame((state) => {
-    if (sweepRef.current) sweepRef.current.rotation.y = state.clock.elapsedTime * 0.3;
-  });
-
-  return (
-    <group position={[0, -2.48, -0.5]}>
-      {[
-        { radius: 2.1, color: FLARE, opacity: 0.35 },
-        { radius: 3.05, color: ICE, opacity: 0.2 },
-        { radius: 4.0, color: VIOLET, opacity: 0.12 },
-      ].map((ring) => (
-        <mesh key={ring.radius} rotation={[-Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[ring.radius, 0.007, 6, 160]} />
-          <meshBasicMaterial color={ring.color} transparent opacity={ring.opacity} toneMapped={false} />
-        </mesh>
-      ))}
-      <group ref={sweepRef}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[8.4, 0.025]} />
-          <meshBasicMaterial
-            color={FLARE}
-            transparent
-            opacity={0.35}
-            blending={THREE.AdditiveBlending}
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
-const streamVertexShader = `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const streamFragmentShader = `
-  uniform float uTime;
-  uniform float uOffset;
-  uniform float uOpacity;
-  uniform vec3 uColor;
-  varying vec2 vUv;
-  void main() {
-    float flow = fract(vUv.x * 10.0 - uTime * 0.9 + uOffset);
-    float dash = smoothstep(0.0, 0.08, flow) * (1.0 - smoothstep(0.46, 0.66, flow));
-    float core = 0.12 + dash * 0.88;
-    gl_FragColor = vec4(uColor * (1.0 + dash * 1.6), core * uOpacity);
-  }
-`;
-
-function Stream({
-  curve,
-  color,
-  speed,
-  index,
-}: {
-  curve: THREE.CatmullRomCurve3;
-  color: string;
-  speed: number;
-  index: number;
-}) {
-  const pulsesRef = useRef<THREE.Group>(null);
-  const geometry = useMemo(() => new THREE.TubeGeometry(curve, 64, 0.009, 6, false), [curve]);
-  const uniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uOffset: { value: index * 0.37 },
-      uOpacity: { value: 0 },
-      uColor: { value: new THREE.Color(color) },
-    }),
-    [color, index]
-  );
-
-  useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    uniforms.uTime.value = t;
-    uniforms.uOpacity.value = reveal(t, 1.0 + index * 0.18, 1.2);
-    if (!pulsesRef.current) return;
-    pulsesRef.current.children.forEach((child, i) => {
-      const progress = (t * speed + i / 3 + index * 0.22) % 1;
-      child.position.copy(curve.getPointAt(progress));
-      child.scale.setScalar(0.5 + Math.sin(progress * Math.PI) * 0.9);
+    if (!steam.current) return;
+    steam.current.children.forEach((child, i) => {
+      const progress = (state.clock.elapsedTime * 0.35 + puffs[i].offset) % 1;
+      child.position.y = progress * 0.9;
+      child.position.x = puffs[i].x + Math.sin(state.clock.elapsedTime * 0.8 + i) * 0.05;
+      child.scale.setScalar(0.12 + progress * 0.22);
+      const material = (child as THREE.Mesh).material as THREE.MeshBasicMaterial;
+      material.opacity = (1 - progress) * 0.18;
     });
   });
 
   return (
-    <group>
-      <mesh geometry={geometry}>
-        <shaderMaterial
-          uniforms={uniforms}
-          vertexShader={streamVertexShader}
-          fragmentShader={streamFragmentShader}
-          transparent
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-          toneMapped={false}
-        />
+    <group position={[-3.0, -1.68, 1.5]}>
+      <mesh castShadow>
+        <cylinderGeometry args={[0.24, 0.2, 0.46, 32]} />
+        <meshStandardMaterial color="#d8d2c8" roughness={0.45} />
       </mesh>
-      <group ref={pulsesRef}>
-        {[0, 1, 2].map((i) => (
+      <mesh position={[0, 0.235, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.21, 32]} />
+        <meshStandardMaterial color="#3a2113" roughness={0.25} />
+      </mesh>
+      <mesh position={[0.27, 0.02, 0]} rotation={[0, Math.PI / 2, 0]}>
+        <torusGeometry args={[0.13, 0.035, 10, 24]} />
+        <meshStandardMaterial color="#d8d2c8" roughness={0.45} />
+      </mesh>
+      <group ref={steam} position={[0, 0.3, 0]}>
+        {puffs.map((_, i) => (
           <mesh key={i}>
-            <sphereGeometry args={[0.055, 12, 12]} />
-            <meshBasicMaterial color={color} toneMapped={false} />
+            <planeGeometry args={[0.5, 0.5]} />
+            <meshBasicMaterial
+              map={glow}
+              color="#e8e2d8"
+              transparent
+              opacity={0.15}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
           </mesh>
         ))}
       </group>
@@ -802,128 +522,116 @@ function Stream({
   );
 }
 
-function DataStreams() {
-  const streams = useMemo(() => {
-    const targets = [
-      { point: new THREE.Vector3(-2.9, 0.42, 1.05), color: FLARE, speed: 0.26, lift: 0.7 },
-      { point: new THREE.Vector3(0, 0.35, 0), color: ICE, speed: 0.23, lift: 0.55 },
-      { point: new THREE.Vector3(3.0, 0.45, -0.7), color: MINT, speed: 0.2, lift: 0.75 },
-    ];
-    return targets.map((target, index) => {
-      const middle = CORE_POSITION.clone()
-        .add(target.point)
-        .multiplyScalar(0.5)
-        .add(new THREE.Vector3(0, target.lift, -0.2));
-      return {
-        curve: new THREE.CatmullRomCurve3([CORE_POSITION.clone(), middle, target.point]),
-        color: target.color,
-        speed: target.speed,
-        index,
-      };
-    });
+function Notebook() {
+  const texture = useMemo(() => {
+    const { ctx, texture: tex } = makeCanvas(512, 512);
+    ctx.fillStyle = "#e8e2d4";
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = "rgba(90,110,140,0.35)";
+    ctx.lineWidth = 2;
+    for (let y = 40; y < 512; y += 34) {
+      ctx.beginPath();
+      ctx.moveTo(20, y);
+      ctx.lineTo(492, y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(40,70,120,0.55)";
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    for (let row = 0; row < 6; row++) {
+      ctx.beginPath();
+      let x = 36;
+      const y = 62 + row * 34;
+      while (x < 420) {
+        const step = 18 + ((row * 11 + x) % 16);
+        ctx.lineTo(x, y + Math.sin(x * 0.05 + row) * 3);
+        x += step;
+      }
+      ctx.stroke();
+    }
+    return tex;
   }, []);
 
   return (
-    <>
-      {streams.map((stream) => (
-        <Stream key={stream.index} {...stream} />
+    <group position={[3.15, -1.87, 0.9]} rotation={[-1.28, -0.2, 0.05]}>
+      <mesh receiveShadow>
+        <boxGeometry args={[1.1, 0.04, 1.4]} />
+        <meshStandardMaterial color="#c9c2b2" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[1.06, 1.36]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+      <mesh position={[0.62, 0.06, 0]} rotation={[0, 0, 0.2]}>
+        <cylinderGeometry args={[0.025, 0.025, 1.3, 12]} />
+        <meshStandardMaterial color="#2b3a55" metalness={0.5} roughness={0.3} />
+      </mesh>
+    </group>
+  );
+}
+
+function Plant() {
+  return (
+    <group position={[4.05, -1.7, -0.8]}>
+      <mesh castShadow>
+        <cylinderGeometry args={[0.26, 0.2, 0.42, 20]} />
+        <meshStandardMaterial color="#9b6b52" roughness={0.85} />
+      </mesh>
+      {[
+        [-0.22, 0.55, 0.1],
+        [0.2, 0.62, -0.1],
+        [0, 0.78, 0.05],
+        [-0.1, 0.68, -0.25],
+      ].map(([x, y, z], i) => (
+        <mesh key={i} position={[x, y, z]} rotation={[0.3 * (i % 2 ? 1 : -1), 0, 0.25 * (i - 1.5)]}>
+          <coneGeometry args={[0.16, 0.55, 8]} />
+          <meshStandardMaterial color={i % 2 ? "#3f7d4e" : "#2f6b42"} roughness={0.7} />
+        </mesh>
       ))}
-    </>
+    </group>
   );
 }
 
-const shardLabels = [
-  "</>",
-  "{ }",
-  "Next.js",
-  "TypeScript",
-  "Node.js",
-  "Django",
-  "RAG",
-  "MCP",
-  "Docker",
-  "@media",
-  "REST API",
-  "git push",
-];
+function Monitor() {
+  const { ctx, texture } = useMemo(() => makeCanvas(1600, 900), []);
+  const glow = useMemo(() => makeGlowTexture(), []);
 
-const shardPositions: [number, number, number][] = [
-  [-4.15, 1.55, -1.1],
-  [-3.65, -1.35, -0.6],
-  [-1.85, 2.55, -1.4],
-  [1.75, 2.65, -1.3],
-  [4.2, 1.5, -1.2],
-  [4.35, -1.15, -0.7],
-  [2.0, -1.95, 0.1],
-  [-2.05, -2.0, 0.2],
-  [0.55, -1.6, -1.6],
-  [-0.75, 1.1, -2.2],
-  [3.3, 2.1, -1.8],
-  [-3.4, 2.15, -1.7],
-];
-
-const shardColors = [FLARE, ICE, VIOLET, MINT, GOLD];
-
-function CodeShard({
-  label,
-  position,
-  color,
-  index,
-}: {
-  label: string;
-  position: [number, number, number];
-  color: string;
-  index: number;
-}) {
-  const revealRef = useReveal(0.9 + index * 0.07, 0.4);
-  const texture = useMemo(() => {
-    const { ctx, texture: tex } = makeTexture(320, 112);
-    ctx.fillStyle = "rgba(7,11,18,0.82)";
-    roundRect(ctx, 4, 4, 312, 104, 22);
-    ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.globalAlpha = 0.65;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = color;
-    ctx.font = "bold 36px 'JetBrains Mono', monospace";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(label, 160, 58);
-    tex.needsUpdate = true;
-    return tex;
-  }, [label, color]);
+  useFrame((state) => {
+    drawEditor(ctx, state.clock.elapsedTime);
+    texture.needsUpdate = true;
+  });
 
   return (
-    <Float speed={0.7 + index * 0.04} rotationIntensity={0.08} floatIntensity={0.34}>
-      <group position={position}>
-        <group ref={revealRef}>
-          <Billboard>
-            <mesh>
-              <planeGeometry args={[0.72, 0.25]} />
-              <meshBasicMaterial map={texture} transparent toneMapped={false} depthWrite={false} />
-            </mesh>
-          </Billboard>
-        </group>
-      </group>
-    </Float>
-  );
-}
-
-function CodeShards() {
-  return (
-    <>
-      {shardLabels.map((label, i) => (
-        <CodeShard
-          key={label}
-          label={label}
-          position={shardPositions[i]}
-          color={shardColors[i % shardColors.length]}
-          index={i}
+    <group position={[0, 0.12, -0.25]} rotation={[-0.015, -0.04, 0]}>
+      <mesh position={[0, 0, -0.12]}>
+        <planeGeometry args={[7.4, 4.6]} />
+        <meshBasicMaterial
+          map={glow}
+          color="#6ea8ff"
+          transparent
+          opacity={0.13}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
         />
-      ))}
-    </>
+      </mesh>
+      <RoundedBox args={[5.05, 3.0, 0.14]} radius={0.05} smoothness={4} castShadow>
+        <meshStandardMaterial color="#141a22" metalness={0.55} roughness={0.42} />
+        <Edges color="#2b3542" threshold={15} />
+      </RoundedBox>
+      <mesh position={[0, 0, 0.076]}>
+        <planeGeometry args={[4.78, 2.73]} />
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, -1.72, -0.02]} castShadow>
+        <boxGeometry args={[0.16, 0.5, 0.16]} />
+        <meshStandardMaterial color="#1b222c" metalness={0.6} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, -1.97, -0.02]} castShadow>
+        <boxGeometry args={[1.3, 0.06, 0.8]} />
+        <meshStandardMaterial color="#1b222c" metalness={0.6} roughness={0.35} />
+      </mesh>
+      <pointLight position={[0, 0.2, 1.1]} color="#7db4ff" intensity={11} distance={6} />
+    </group>
   );
 }
 
@@ -932,20 +640,18 @@ function CameraRig() {
 
   useFrame((state) => {
     const elapsed = state.clock.elapsedTime;
-    const intro = easeOutCubic(clamp01(elapsed / 3.2));
+    const intro = 1 - Math.pow(1 - Math.min(1, elapsed / 2.6), 3);
     const scroll = typeof window !== "undefined" ? Math.min(window.scrollY / 800, 1) : 0;
-    const angle = Math.sin(elapsed * 0.085) * 0.14 + state.pointer.x * 0.12 + (1 - intro) * -0.3;
-    const radius = 9.7 - intro * 1.3 - scroll * 0.45;
+    const radius = 9.5 - intro * 0.9 - scroll * 0.3;
 
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, Math.sin(angle) * radius, 0.025);
+    camera.position.x = THREE.MathUtils.lerp(camera.position.x, state.pointer.x * 0.24, 0.02);
     camera.position.y = THREE.MathUtils.lerp(
       camera.position.y,
-      0.15 + Math.sin(elapsed * 0.07) * 0.22 - state.pointer.y * 0.2 + (1 - intro) * 0.9,
-      0.025
+      0.12 - state.pointer.y * 0.14 + Math.sin(elapsed * 0.09) * 0.05 + (1 - intro) * 0.6,
+      0.02
     );
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, Math.cos(angle) * radius, 0.025);
-    camera.lookAt(0, 0.05 + (1 - intro) * 0.3, 0);
-    camera.rotation.z += Math.sin(elapsed * 0.05) * 0.006;
+    camera.position.z = THREE.MathUtils.lerp(camera.position.z, radius, 0.02);
+    camera.lookAt(0, -0.05 + (1 - intro) * 0.2, 0);
   });
 
   return null;
@@ -954,47 +660,45 @@ function CameraRig() {
 function Scene() {
   const group = useRef<THREE.Group>(null);
   const viewportWidth = useThree((state) => state.size.width);
-  const scale = viewportWidth < 620 ? 0.6 : viewportWidth < 900 ? 0.74 : 1;
+  const scale = viewportWidth < 620 ? 0.62 : viewportWidth < 900 ? 0.78 : 1;
+  const deskTexture = useMemo(() => makeDeskTexture(), []);
 
   useFrame((state) => {
     if (!group.current) return;
-    group.current.rotation.y = THREE.MathUtils.lerp(group.current.rotation.y, state.pointer.x * 0.05, 0.025);
-    group.current.rotation.x = THREE.MathUtils.lerp(group.current.rotation.x, -state.pointer.y * 0.025, 0.025);
+    group.current.rotation.y = THREE.MathUtils.lerp(group.current.rotation.y, state.pointer.x * 0.028, 0.025);
   });
 
   return (
     <group ref={group} scale={scale}>
-      <FloorField />
-      <Podium />
-      <HoloCore />
-      <DataStreams />
-      <CodeShards />
-      <Phone />
-      <Tablet />
-      <Desktop />
-      <Sparkles count={90} scale={[12, 7, 6]} size={1.5} speed={0.17} color={ICE} opacity={0.32} />
-      <Sparkles count={42} scale={[8, 5, 4]} size={2.3} speed={0.11} color={FLARE} opacity={0.28} />
+      <mesh position={[0, -2.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[26, 16]} />
+        <meshStandardMaterial map={deskTexture} roughness={0.86} metalness={0.04} color="#8a6a54" />
+      </mesh>
+      <Monitor />
+      <Keyboard />
+      <Mouse />
+      <CoffeeCup />
+      <Notebook />
+      <Plant />
     </group>
   );
 }
 
 export function HeroScene() {
-  const chromaticOffset = useMemo(() => new THREE.Vector2(0.00055, 0.00038), []);
-
   return (
     <Canvas
-      camera={{ position: [0, 1.05, 10.8], fov: 42 }}
+      camera={{ position: [0, 0.72, 9.5], fov: 40 }}
       shadows
       dpr={[1, 1.6]}
       gl={{ alpha: true, antialias: true, powerPreference: "high-performance" }}
       style={{ background: "transparent" }}
     >
       <ambientLight intensity={0.55} />
-      <hemisphereLight args={["#d6dde6", "#080a10", 0.9]} />
+      <hemisphereLight args={["#dbe6f5", "#120d09", 0.75]} />
       <directionalLight
-        position={[3, 6, 7]}
-        intensity={2.1}
-        color="#e5e7eb"
+        position={[3, 6, 6]}
+        intensity={1.7}
+        color="#ffe6cf"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-9}
@@ -1002,15 +706,13 @@ export function HeroScene() {
         shadow-camera-top={9}
         shadow-camera-bottom={-9}
       />
-      <pointLight position={[-4.5, 1.5, 4]} intensity={42} color={FLARE} distance={17} />
-      <pointLight position={[4.5, -1, 3]} intensity={28} color={ICE} distance={15} />
-      <pointLight position={[0, 3, -3]} intensity={18} color={VIOLET} distance={12} />
+      <pointLight position={[-4, 2, 3]} intensity={22} color="#ffb27a" distance={12} />
+      <pointLight position={[4, -0.5, 2]} intensity={12} color="#7db4ff" distance={10} />
       <CameraRig />
       <Scene />
       <EffectComposer multisampling={0}>
-        <Bloom intensity={0.9} luminanceThreshold={0.24} luminanceSmoothing={0.32} mipmapBlur radius={0.75} />
-        <ChromaticAberration offset={chromaticOffset} radialModulation={false} modulationOffset={0} />
-        <Vignette offset={0.28} darkness={0.72} eskil={false} />
+        <Bloom intensity={0.32} luminanceThreshold={0.62} luminanceSmoothing={0.3} mipmapBlur />
+        <Vignette offset={0.3} darkness={0.45} eskil={false} />
       </EffectComposer>
     </Canvas>
   );

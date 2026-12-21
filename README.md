@@ -34,18 +34,19 @@ Ouvrez ensuite [http://localhost:3000](http://localhost:3000).
 
 ## Projets présentés
 
-1. **Univers Academy** — suite de gestion de centre de formation (Django, 10 rôles, 782 tests, Google Sheets, PWA) — [alwaysdata](https://universe-academy.alwaysdata.net) · [GitHub](https://github.com/klauza25/universe-academyPro)
-2. **ProjectBrief** — questionnaire guidé (Next.js 16, TypeScript, React Hook Form, Zod, Netlify Forms) — [Netlify](https://projectbrief.netlify.app)
-3. **ImmoPlus BZ** — gestion immobilière (Django)
-4. **Estim For Santé** — patients/consultations (React, Express, MongoDB, Render) — [en ligne](https://estimforsante.onrender.com/)
-5. **Capitole School** — gestion scolaire (Django, Tailwind)
-6. **Portfolio immersif 3D** — one-page Three.js + GSAP + Lenis
-7. **KlausCV** — site CV statique déployé sur [Netlify](https://klauscv.netlify.app)
-8. **Robotique éducative** — ateliers Scratch/STEM pour 7-15 ans (YEKOLAB)
-9. **Solutech** — fork personnalisé d'Univers Academy — [GitHub](https://github.com/klauza25/solutch-complete)
-10. **Portail des cartes professionnelles** — digitalisation MTL Congo, QR cryptographique, PDF CR80 — [en ligne](https://ministerculture.netlify.app)
-11. **Big Shop BZ** — marketplace congolaise multi-catégories — [en ligne](https://bigshopbz.netlify.app)
-12. **AFAS** — association de formation et d'action sociale — [en ligne](https://afas-association.netlify.app)
+1. **Universe Academy** — application de gestion d'un centre de formation (Python, Django, Tailwind CSS)
+2. **ProjectBrief** — générateur de cahiers des charges — [Netlify](https://projectbrief-klaus.netlify.app/)
+3. **EstimforSanté** — application de gestion de clinique (Next.js, React.js, Express.js, MongoDB, Tailwind CSS) — [en ligne](https://estimforsante.onrender.com)
+4. **Yekolab Business Spaces** — gestion d'espaces et de services professionnels (Django, Tailwind CSS, DaisyUI)
+5. **ImmoPlus BZ** — gestion immobilière (Django)
+6. **Capitole School** — gestion scolaire (Django, Tailwind)
+7. **Portfolio immersif 3D** — one-page Three.js + GSAP + Lenis
+8. **KlausCV** — site CV statique déployé sur [Netlify](https://klauscv.netlify.app)
+9. **Robotique éducative** — ateliers Scratch/STEM (YEKOLAB)
+10. **Solutech** — fork personnalisé d'Universe Academy — [GitHub](https://github.com/klauza25/solutch-complete)
+11. **Portail des cartes professionnelles** — digitalisation MTL Congo, QR cryptographique, PDF CR80 — [en ligne](https://ministerculture.netlify.app)
+12. **Big Shop BZ** — marketplace congolaise multi-catégories — [en ligne](https://bigshopbz.netlify.app)
+13. **AFAS** — association de formation et d'action sociale — [en ligne](https://afas-association.netlify.app)
 
 Liens sociaux : [GitHub](https://github.com/klauza25) · [LinkedIn](https://linkedin.com/in/klaus-gloire-japhet-samba-a63511216) · [email](mailto:klauzabusiness@gmail.com).
 
