@@ -644,8 +644,7 @@ const floorFragmentShader = `
     vec2 p = (vUv - 0.5) * 30.0;
     float d = length(p);
     vec2 g = abs(fract(p) - 0.5);
-    float grid = 1.0 - smoothstep(0.44, 0.5, max(g.x, g.y));
-    grid = (1.0 - grid) * 0.16;
+    float grid = smoothstep(0.44, 0.5, max(g.x, g.y)) * 0.16;
     float rings = pow(max(sin(d * 1.35 - uTime * 1.5), 0.0), 20.0);
     float sweep = pow(max(sin(atan(p.y, p.x) * 2.0 + uTime * 0.45), 0.0), 26.0) * 0.2;
     float fade = 1.0 - smoothstep(4.0, 14.0, d);
@@ -898,13 +897,15 @@ function CodeShard({
 
   return (
     <Float speed={0.7 + index * 0.04} rotationIntensity={0.08} floatIntensity={0.34}>
-      <group ref={revealRef} position={position}>
-        <Billboard>
-          <mesh>
-            <planeGeometry args={[0.72, 0.25]} />
-            <meshBasicMaterial map={texture} transparent toneMapped={false} depthWrite={false} />
-          </mesh>
-        </Billboard>
+      <group position={position}>
+        <group ref={revealRef}>
+          <Billboard>
+            <mesh>
+              <planeGeometry args={[0.72, 0.25]} />
+              <meshBasicMaterial map={texture} transparent toneMapped={false} depthWrite={false} />
+            </mesh>
+          </Billboard>
+        </group>
       </group>
     </Float>
   );
