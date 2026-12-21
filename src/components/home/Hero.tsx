@@ -90,12 +90,6 @@ export function Hero() {
           className="relative h-[340px] w-full sm:h-[440px] lg:h-[620px]"
         >
           <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(110,168,255,0.10),transparent_65%)]" />
-          {/* Rendu 3D réel du modèle CC0 (tevy.dev) — visible aussi si WebGL est indisponible */}
-          <img
-            src="https://tevy.dev/models/laptop/v1/preview.webp"
-            alt="Modèle 3D réaliste d'un ordinateur portable"
-            className="absolute inset-0 h-full w-full object-contain opacity-40"
-          />
           <SceneCanvas />
           <div className="pointer-events-none absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#080a12]/70 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400 backdrop-blur-xl">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />

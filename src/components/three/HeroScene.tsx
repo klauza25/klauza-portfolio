@@ -374,7 +374,7 @@ type Overlay = {
 };
 
 function RealLaptop({ editorTexture }: { editorTexture: THREE.Texture }) {
-  const { camera, gl } = useThree();
+  const { camera, gl, size } = useThree();
   const extendLoader = useCallback(
     (loader: GLTFLoader) => {
       const ktx2 = new KTX2Loader()
@@ -389,12 +389,13 @@ function RealLaptop({ editorTexture }: { editorTexture: THREE.Texture }) {
 
   const model = useMemo(() => {
     const cloned = scene.clone(true);
-    cloned.scale.setScalar(7.5);
+    const modelScale = size.width < 620 ? 10.5 : size.width < 900 ? 10 : 9;
+    cloned.scale.setScalar(modelScale);
     cloned.rotation.set(0.06, -0.16, 0);
-    cloned.position.set(0, -1.05, 0.35);
+    cloned.position.set(0, -1.35, 0.35);
     cloned.updateMatrixWorld(true);
     return cloned;
-  }, [scene]);
+  }, [scene, size.width]);
 
   useLayoutEffect(() => {
     let screenMesh: THREE.Mesh | undefined;
