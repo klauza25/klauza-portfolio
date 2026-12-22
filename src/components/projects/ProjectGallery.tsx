@@ -35,7 +35,7 @@ export function ProjectGallery({ projects }: { projects: Project[] }) {
         ))}
       </div>
 
-      <motion.div layout className="mt-10 grid gap-5 md:grid-cols-2">
+      <motion.div layout className="mt-6 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence mode="popLayout">
           {filtered.map((project) => (
             <motion.div
@@ -46,7 +46,7 @@ export function ProjectGallery({ projects }: { projects: Project[] }) {
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.35 }}
             >
-              <ProjectCard project={project} />
+              <ProjectCard project={project} compact />
             </motion.div>
           ))}
         </AnimatePresence>

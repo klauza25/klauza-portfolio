@@ -101,7 +101,7 @@ export function FeaturedProjects({ projects }: { projects: Project[] }) {
                 Des produits <span className="text-gradient">concrets</span>, pas des démos.
               </>
             }
-            description="Deux projets récents qui illustrent ma vision du développement : robustesse métier et intelligence appliquée."
+            description="Deux projets en ligne : une marketplace congolaise et une application de gestion pour la santé."
           />
           <Reveal delay={0.1}>
             <Link href="/projets" className="btn-ghost shrink-0 !px-5 !py-3">

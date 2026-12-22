@@ -37,8 +37,8 @@ export default async function ProjectsPage() {
         description="Du back-office métier au questionnaire intelligent : chaque projet part d'un besoin réel et se termine par un livrable utilisable."
       />
 
-      <section className="section-pad pt-8">
-        <div className="container-shell">
+      <section className="pb-16 pt-8 sm:pb-20">
+        <div className="projects-shell">
           <Reveal>
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/8 pb-6">
               <p className="eyebrow">{projects.length} projets sélectionnés</p>
@@ -52,7 +52,7 @@ export default async function ProjectsPage() {
       </section>
 
       <section className="pb-20 pt-0">
-        <div className="container-shell">
+        <div className="projects-shell">
           <Reveal>
             <div className="rounded-3xl border border-white/10 bg-white/[0.025] p-7 sm:p-9">
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -85,7 +85,7 @@ export default async function ProjectsPage() {
       </section>
 
       <section className="section-pad pt-0">
-        <div className="container-shell">
+        <div className="projects-shell">
           <div className="grid gap-5 md:grid-cols-3">
             {method.map((step, i) => (
               <Reveal key={step.title} delay={i * 0.08}>

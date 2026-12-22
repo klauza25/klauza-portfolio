@@ -263,7 +263,7 @@ export const projects: Project[] = [
     accent: "from-violet-600/25 via-fuchsia-500/10 to-transparent",
     glow: "#8b5cf6",
     icon: "academy",
-    featured: true,
+    featured: false,
   },
   {
     slug: "project-brief",
@@ -301,7 +301,7 @@ export const projects: Project[] = [
     accent: "from-cyan-500/25 via-sky-500/10 to-transparent",
     glow: "#22d3ee",
     icon: "brief",
-    featured: true,
+    featured: false,
   },
   {
     slug: "immoplus-bz",
@@ -359,11 +359,11 @@ export const projects: Project[] = [
       { value: "MERN", label: "Architecture" },
       { value: "Live", label: "Déployé sur Render" },
     ],
-    links: [{ label: "Voir le projet", href: "https://estimforsante.onrender.com/" }],
+    links: [{ label: "Voir le projet", href: "https://estimforsante.onrender.com/accounts/login/?next=/" }],
     accent: "from-rose-500/25 via-orange-500/10 to-transparent",
     glow: "#fb7185",
     icon: "health",
-    featured: false,
+    featured: true,
   },
   {
     slug: "capitole-school",
@@ -586,11 +586,11 @@ export const projects: Project[] = [
       { value: "FCFA", label: "Devise" },
       { value: "✅", label: "Vendeurs vérifiés" },
     ],
-    links: [{ label: "Voir la boutique", href: "https://bigshopbz.netlify.app" }],
+    links: [{ label: "Voir la boutique", href: "https://bigshopbz.netlify.app/" }],
     accent: "from-rose-500/20 via-pink-500/10 to-transparent",
     glow: "#f43f5e",
     icon: "building",
-    featured: false,
+    featured: true,
   },
   {
     slug: "afas-association",
@@ -630,11 +630,11 @@ export const projects: Project[] = [
 export const deployedSites = [
   { label: "KlausCV", url: "https://klauscv.netlify.app" },
   { label: "Univers Academy", url: "https://universe-academy.alwaysdata.net" },
-  { label: "Estim For Santé", url: "https://estimforsante.onrender.com/" },
+  { label: "Estim For Santé", url: "https://estimforsante.onrender.com/accounts/login/?next=/" },
   { label: "ProjectBrief", url: "https://projectbrief.netlify.app" },
   { label: "ProjectBrief (démo)", url: "https://projectbrief-klaus.netlify.app/" },
   { label: "Ministère du Tourisme", url: "https://ministerculture.netlify.app" },
-  { label: "Big Shop BZ", url: "https://bigshopbz.netlify.app" },
+  { label: "Big Shop BZ", url: "https://bigshopbz.netlify.app/" },
   { label: "AFAS", url: "https://afas-association.netlify.app" },
 ];
 

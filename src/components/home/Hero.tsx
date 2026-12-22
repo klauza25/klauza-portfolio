@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowDown, ArrowUpRight, Download, ExternalLink, Sparkles } from "lucide-react";
-import { SceneCanvas } from "@/components/three/SceneCanvas";
+import { HeroCarousel } from "@/components/home/HeroCarousel";
 import { briefUrl, profile } from "@/lib/data";
 
 const container = {
@@ -87,14 +87,9 @@ export function Hero() {
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1.2, delay: 0.25, ease: "easeOut" }}
-          className="relative h-[340px] w-full sm:h-[440px] lg:h-[620px]"
+          className="relative h-[340px] w-full sm:h-[420px] lg:h-[500px]"
         >
-          <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(110,168,255,0.10),transparent_65%)]" />
-          <SceneCanvas />
-          <div className="pointer-events-none absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/10 bg-[#080a12]/70 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400 backdrop-blur-xl">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-            édition en direct · python / next.js
-          </div>
+          <HeroCarousel />
         </motion.div>
       </div>
 

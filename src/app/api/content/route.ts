@@ -36,7 +36,7 @@ export async function PUT(request: Request) {
     await writeContent(next);
   } catch (error) {
     return NextResponse.json(
-      { error: `Impossible d'écrire le fichier : ${error instanceof Error ? error.message : "erreur inconnue"}` },
+      { error: `Impossible d'enregistrer le contenu : ${error instanceof Error ? error.message : "erreur inconnue"}` },
       { status: 500 },
     );
   }

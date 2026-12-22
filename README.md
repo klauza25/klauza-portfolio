@@ -54,13 +54,27 @@ Liens sociaux : [GitHub](https://github.com/klauza25) · [LinkedIn](https://link
 
 L'interface d'administration est disponible sur **`/admin`** (par exemple `http://localhost:3003/admin`).
 
-- Mot de passe par défaut : `klauza2026` — à changer via la variable d'environnement `ADMIN_PASSWORD`.
+- Mot de passe : variable `ADMIN_PASSWORD` (par défaut `klauza2027` en local).
 - Elle permet d'ajouter, modifier et supprimer les **projets**, **compétences** et **expériences**.
-- Les données sont enregistrées dans `data/content.json` (créé au premier enregistrement).
 - Un mode **JSON brut** permet de coller directement la structure complète.
 - Les pages concernées sont rendues côté serveur à chaque requête : les modifications apparaissent sans rebuild.
 
-> ⚠️ Sur Netlify, le système de fichiers des fonctions est en lecture seule et éphémère : l'admin ne peut donc pas écrire `data/content.json` en production. Pour un usage en ligne, remplacez ce stockage par un CMS headless ou une base de données (ou prévoyez un build déclenché après modification). En local / Node, tout fonctionne.
+### Stockage persistant en production (JSONBin)
+
+Sur Netlify/Vercel, le système de fichiers est en lecture seule : l'admin ne peut pas écrire `data/content.json`. Configurez un bin [jsonbin.io](https://jsonbin.io) avec le JSON de départ :
+
+```json
+{"projects":[],"skillCategories":[],"experiences":[]}
+```
+
+Puis ajoutez les variables d'environnement sur l'hébergeur (Netlify : *Site settings → Environment variables* ; Vercel : *Project → Settings → Environment Variables*) :
+
+```text
+JSONBIN_URL=https://api.jsonbin.io/v3/b/TON_BIN_ID
+JSONBIN_KEY=ta_cle_master_jsonbin
+```
+
+`src/lib/content.ts` lit et écrit alors dans JSONBin. Sans ces variables (développement local), le stockage reste `data/content.json`.
 
 ## Personnalisation
 
